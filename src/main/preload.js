@@ -37,6 +37,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendTerminalInput: (id, data) => ipcRenderer.send('terminal-input', { id, data }),
   resizeTerminal: (id, cols, rows) => ipcRenderer.send('terminal-resize', { id, cols, rows }),
   killTerminal: (id) => ipcRenderer.send('terminal-kill', { id }),
+  getAvailableShells: () => ipcRenderer.invoke('terminal-get-shells'),
+  getDefaultShell: () => ipcRenderer.invoke('terminal-get-default-shell'),
+  getTerminalCwd: (id) => ipcRenderer.invoke('terminal-get-cwd', { id }),
+  getHomeDir: () => ipcRenderer.invoke('get-home-dir'),
+  getPlatform: () => ipcRenderer.invoke('get-platform'),
 
   // Search
   searchInFiles: (params) => ipcRenderer.invoke('search-in-files', params),
