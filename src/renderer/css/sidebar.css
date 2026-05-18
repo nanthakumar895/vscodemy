@@ -1,0 +1,370 @@
+#activity-bar {
+  width: 48px;
+  min-width: 48px;
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid var(--border-color);
+}
+
+.activity-bar-top,
+.activity-bar-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.activity-btn {
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: color 0.15s;
+}
+
+.activity-btn:hover {
+  color: var(--text-primary);
+}
+
+.activity-btn.active {
+  color: var(--text-primary);
+}
+
+.activity-btn.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--accent-color);
+}
+
+#sidebar {
+  width: 260px;
+  min-width: 170px;
+  max-width: 600px;
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  height: 35px;
+  min-height: 35px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sidebar-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+.sidebar-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.sidebar-action-btn {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  transition: background 0.1s, color 0.1s;
+}
+
+.sidebar-action-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-content {
+  flex: 1;
+  overflow: hidden;
+}
+
+.sidebar-panel {
+  display: none;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.sidebar-panel.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Explorer */
+.explorer-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--text-secondary);
+  gap: 10px;
+}
+
+.file-tree {
+  padding: 4px 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.tree-item {
+  display: flex;
+  align-items: center;
+  padding: 2px 0;
+  padding-left: calc(var(--depth, 0) * 16px + 8px);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-primary);
+  height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.05s;
+}
+
+.tree-item:hover {
+  background: var(--bg-hover);
+}
+
+.tree-item.selected {
+  background: var(--bg-active);
+}
+
+.tree-item.active {
+  background: var(--bg-selection);
+}
+
+.tree-chevron {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s;
+}
+
+.tree-chevron.expanded {
+  transform: rotate(90deg);
+}
+
+.tree-chevron svg {
+  width: 8px;
+  height: 8px;
+}
+
+.tree-icon {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
+}
+
+.tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree-item-input {
+  background: var(--bg-input);
+  border: 1px solid var(--accent-color);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: var(--font-family);
+  padding: 0 4px;
+  height: 20px;
+  outline: none;
+  width: 100%;
+  margin-left: 4px;
+}
+
+/* Search Panel */
+.search-container {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 4px 70px 4px 8px;
+  font-size: 13px;
+  font-family: var(--font-family);
+  outline: none;
+  border-radius: 2px;
+}
+
+.search-input:focus {
+  border-color: var(--accent-color);
+}
+
+.search-options {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+}
+
+.search-option-btn {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-option-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.search-option-btn.active {
+  background: var(--accent-color);
+  color: #ffffff;
+}
+
+.search-results {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.search-result-file {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-result-file:hover {
+  background: var(--bg-hover);
+}
+
+.search-result-item {
+  padding: 2px 8px 2px 24px;
+  font-size: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-result-item:hover {
+  background: var(--bg-hover);
+}
+
+.search-match {
+  background: rgba(234, 92, 0, 0.33);
+  color: var(--text-primary);
+  border-radius: 2px;
+}
+
+/* Settings */
+.settings-container {
+  padding: 12px;
+}
+
+.settings-container h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+  color: var(--text-primary);
+}
+
+.setting-group {
+  margin-bottom: 10px;
+}
+
+.setting-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.setting-select,
+.setting-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 4px 8px;
+  font-size: 13px;
+  font-family: var(--font-family);
+  outline: none;
+  border-radius: 2px;
+}
+
+.setting-select:focus,
+.setting-input:focus {
+  border-color: var(--accent-color);
+}
+
+.setting-select option {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/* Git Panel */
+.git-container {
+  padding: 12px;
+}
+
+.git-empty,
+.extensions-empty {
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+  padding: 20px;
+}
+
+/* Extensions Panel */
+.extensions-container {
+  padding: 12px;
+}

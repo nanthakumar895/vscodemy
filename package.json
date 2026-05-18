@@ -1,0 +1,117 @@
+{
+  "name": "vscodemy",
+  "version": "1.0.0",
+  "description": "VSCodemy - A full-featured VS Code clone built with Electron and Monaco Editor",
+  "main": "src/main/main.js",
+  "author": "VSCodemy Team",
+  "license": "MIT",
+  "homepage": "https://github.com/nanthakumar895/vscodemy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nanthakumar895/vscodemy.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "lint": "eslint src/",
+    "build": "electron-builder --publish never",
+    "build:win": "electron-builder --win --publish never",
+    "build:mac": "electron-builder --mac --publish never",
+    "build:linux": "electron-builder --linux --publish never",
+    "release": "electron-builder --publish always",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "chokidar": "^3.6.0",
+    "electron-store": "^8.2.0",
+    "monaco-editor": "^0.45.0",
+    "node-pty": "^1.0.0",
+    "xterm": "^5.3.0",
+    "xterm-addon-fit": "^0.8.0",
+    "xterm-addon-web-links": "^0.9.0"
+  },
+  "devDependencies": {
+    "electron": "^28.1.0",
+    "electron-builder": "^24.9.1",
+    "eslint": "^8.56.0"
+  },
+  "build": {
+    "appId": "com.vscodemy.app",
+    "productName": "VSCodemy",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/monaco-editor/min",
+        "to": "monaco-editor",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "node_modules/xterm",
+        "to": "xterm",
+        "filter": ["lib/**/*", "css/**/*"]
+      },
+      {
+        "from": "node_modules/xterm-addon-fit",
+        "to": "xterm-addon-fit",
+        "filter": ["lib/**/*"]
+      }
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "nanthakumar895",
+      "repo": "vscodemy"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Development",
+      "maintainer": "VSCodemy Team"
+    }
+  }
+}

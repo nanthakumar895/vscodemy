@@ -1,0 +1,63 @@
+/* File Icons - Color coding by file type */
+.file-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.file-icon-js { color: #f1e05a; }
+.file-icon-ts { color: #3178c6; }
+.file-icon-jsx { color: #61dafb; }
+.file-icon-tsx { color: #3178c6; }
+.file-icon-py { color: #3572a5; }
+.file-icon-rb { color: #cc342d; }
+.file-icon-java { color: #b07219; }
+.file-icon-go { color: #00add8; }
+.file-icon-rs { color: #dea584; }
+.file-icon-c { color: #555555; }
+.file-icon-cpp { color: #f34b7d; }
+.file-icon-cs { color: #178600; }
+.file-icon-html { color: #e34c26; }
+.file-icon-css { color: #563d7c; }
+.file-icon-scss { color: #c6538c; }
+.file-icon-less { color: #1d365d; }
+.file-icon-json { color: #f1e05a; }
+.file-icon-xml { color: #e34c26; }
+.file-icon-yaml { color: #cb171e; }
+.file-icon-yml { color: #cb171e; }
+.file-icon-md { color: #083fa1; }
+.file-icon-txt { color: var(--text-secondary); }
+.file-icon-sh { color: #89e051; }
+.file-icon-bash { color: #89e051; }
+.file-icon-zsh { color: #89e051; }
+.file-icon-sql { color: #e38c00; }
+.file-icon-php { color: #4f5d95; }
+.file-icon-vue { color: #41b883; }
+.file-icon-svelte { color: #ff3e00; }
+.file-icon-swift { color: #f05138; }
+.file-icon-kt { color: #a97bff; }
+.file-icon-dart { color: #00b4ab; }
+.file-icon-dockerfile { color: #384d54; }
+.file-icon-toml { color: #9c4121; }
+.file-icon-lock { color: var(--text-muted); }
+.file-icon-env { color: #ecd53f; }
+.file-icon-gitignore { color: #f54d27; }
+.file-icon-svg { color: #ffb13b; }
+.file-icon-png { color: #a074c4; }
+.file-icon-jpg { color: #a074c4; }
+.file-icon-gif { color: #a074c4; }
+.file-icon-ico { color: #a074c4; }
+.file-icon-default { color: var(--text-secondary); }
+
+.folder-icon { color: #dcb67a; }
+.folder-icon-open { color: #e8a427; }
+.folder-icon-src { color: #42a5f5; }
+.folder-icon-test { color: #66bb6a; }
+.folder-icon-node { color: #8bc34a; }
+.folder-icon-git { color: #f54d27; }
+.folder-icon-config { color: #78909c; }
