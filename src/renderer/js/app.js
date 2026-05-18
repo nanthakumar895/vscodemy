@@ -129,19 +129,14 @@
   }
 
   function getMonacoPath() {
-    // Try multiple paths for monaco-editor
-    const paths = [
-      '../node_modules/monaco-editor/min',
-      '../../node_modules/monaco-editor/min',
-      '../../../node_modules/monaco-editor/min',
-    ];
-
-    // In production, use extraResources path
-    if (window.electronAPI) {
-      return '../node_modules/monaco-editor/min';
+    // In packaged app, resources are in extraResources dir
+    // In dev, load from node_modules
+    const isPackaged = !location.protocol.startsWith('file') || location.pathname.includes('app.asar');
+    if (isPackaged) {
+      // electron-builder extraResources are placed next to app.asar
+      return '../../monaco-editor';
     }
-
-    return paths[0];
+    return '../node_modules/monaco-editor/min';
   }
 
   function applyMonacoTheme() {
@@ -1481,26 +1476,36 @@
   }
 
   // ---- Load xterm.js ----
+  function getXtermPath() {
+    const isPackaged = !location.protocol.startsWith('file') || location.pathname.includes('app.asar');
+    if (isPackaged) {
+      return '../../xterm';
+    }
+    return '../node_modules/xterm';
+  }
+
+  function getXtermFitPath() {
+    const isPackaged = !location.protocol.startsWith('file') || location.pathname.includes('app.asar');
+    if (isPackaged) {
+      return '../../xterm-addon-fit';
+    }
+    return '../node_modules/xterm-addon-fit';
+  }
+
   function loadXterm() {
+    const xtermBase = getXtermPath();
+    const fitBase = getXtermFitPath();
+
     const xtermCSS = document.createElement('link');
     xtermCSS.rel = 'stylesheet';
-    xtermCSS.href = '../node_modules/xterm/css/xterm.css';
+    xtermCSS.href = xtermBase + '/css/xterm.css';
     document.head.appendChild(xtermCSS);
 
     const xtermScript = document.createElement('script');
-    xtermScript.src = '../node_modules/xterm/lib/xterm.js';
+    xtermScript.src = xtermBase + '/lib/xterm.js';
     xtermScript.onload = () => {
-      if (window.Terminal) {
-        window.Terminal = window.Terminal;
-      }
-
       const fitScript = document.createElement('script');
-      fitScript.src = '../node_modules/xterm-addon-fit/lib/xterm-addon-fit.js';
-      fitScript.onload = () => {
-        if (window.FitAddon) {
-          window.FitAddon = window.FitAddon;
-        }
-      };
+      fitScript.src = fitBase + '/lib/xterm-addon-fit.js';
       document.head.appendChild(fitScript);
     };
     document.head.appendChild(xtermScript);
