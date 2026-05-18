@@ -735,9 +735,107 @@
   }
 
   // ---- Terminal ----
-  async function createNewTerminal() {
+  function getTerminalTheme() {
+    const theme = state.settings.theme;
+    if (theme === 'light') {
+      return {
+        background: '#ffffff',
+        foreground: '#383a42',
+        cursor: '#526eff',
+        cursorAccent: '#ffffff',
+        selectionBackground: '#add6ff',
+        selectionForeground: '#383a42',
+        black: '#383a42',
+        red: '#e45649',
+        green: '#50a14f',
+        yellow: '#c18401',
+        blue: '#4078f2',
+        magenta: '#a626a4',
+        cyan: '#0184bc',
+        white: '#fafafa',
+        brightBlack: '#4f525e',
+        brightRed: '#e06c75',
+        brightGreen: '#98c379',
+        brightYellow: '#e5c07b',
+        brightBlue: '#61afef',
+        brightMagenta: '#c678dd',
+        brightCyan: '#56b6c2',
+        brightWhite: '#ffffff',
+      };
+    } else if (theme === 'high-contrast') {
+      return {
+        background: '#000000',
+        foreground: '#ffffff',
+        cursor: '#ffffff',
+        cursorAccent: '#000000',
+        selectionBackground: '#ffffff',
+        selectionForeground: '#000000',
+        black: '#000000',
+        red: '#f44747',
+        green: '#73c991',
+        yellow: '#e5e510',
+        blue: '#6a9fb5',
+        magenta: '#b267e6',
+        cyan: '#00e8c6',
+        white: '#e5e5e5',
+        brightBlack: '#666666',
+        brightRed: '#f44747',
+        brightGreen: '#73c991',
+        brightYellow: '#e5e510',
+        brightBlue: '#6a9fb5',
+        brightMagenta: '#b267e6',
+        brightCyan: '#00e8c6',
+        brightWhite: '#ffffff',
+      };
+    }
+    return {
+      background: '#1e1e1e',
+      foreground: '#cccccc',
+      cursor: '#ffffff',
+      cursorAccent: '#000000',
+      selectionBackground: '#264f78',
+      selectionForeground: '#ffffff',
+      black: '#000000',
+      red: '#cd3131',
+      green: '#0dbc79',
+      yellow: '#e5e510',
+      blue: '#2472c8',
+      magenta: '#bc3fbc',
+      cyan: '#11a8cd',
+      white: '#e5e5e5',
+      brightBlack: '#666666',
+      brightRed: '#f14c4c',
+      brightGreen: '#23d18b',
+      brightYellow: '#f5f543',
+      brightBlue: '#3b8eea',
+      brightMagenta: '#d670d6',
+      brightCyan: '#29b8db',
+      brightWhite: '#e5e5e5',
+    };
+  }
+
+  function getShellIcon(shellName) {
+    const name = (shellName || '').toLowerCase();
+    if (name.includes('powershell') || name.includes('pwsh')) return '>';
+    if (name.includes('cmd')) return '>';
+    if (name.includes('bash')) return '$';
+    if (name.includes('zsh')) return '%';
+    if (name.includes('fish')) return '>';
+    if (name.includes('wsl')) return '$';
+    return '$';
+  }
+
+  async function createNewTerminal(shellOverride) {
     const cwd = state.currentFolder || undefined;
-    const result = await window.electronAPI.createTerminal({ cwd });
+    const options = { cwd };
+
+    if (shellOverride) {
+      options.shellPath = shellOverride.path;
+      options.shellArgs = shellOverride.args || [];
+      options.shellName = shellOverride.name;
+    }
+
+    const result = await window.electronAPI.createTerminal(options);
 
     if (result.error) {
       console.error('Failed to create terminal:', result.error);
@@ -745,12 +843,13 @@
     }
 
     const termId = result.id;
+    const shellName = result.shellName || 'Terminal';
+    const container = document.getElementById('terminal-container');
     const termDiv = document.createElement('div');
     termDiv.className = 'terminal-instance';
     termDiv.id = `terminal-${termId}`;
-    document.getElementById('terminal-container').appendChild(termDiv);
+    container.appendChild(termDiv);
 
-    // Create xterm instance
     let term;
     let fitAddon;
     try {
@@ -759,20 +858,32 @@
 
       if (Terminal && FitAddon) {
         term = new Terminal({
-          fontSize: 13,
+          fontSize: state.settings.terminalFontSize || 13,
           fontFamily: state.settings.fontFamily,
-          theme: {
-            background: '#1e1e1e',
-            foreground: '#cccccc',
-            cursor: '#ffffff',
-            selectionBackground: '#264f78',
-          },
+          theme: getTerminalTheme(),
           cursorBlink: true,
-          scrollback: 5000,
+          cursorStyle: 'block',
+          scrollback: 10000,
+          allowTransparency: false,
+          convertEol: true,
+          fastScrollModifier: 'alt',
+          fastScrollSensitivity: 5,
+          drawBoldTextInBrightColors: true,
+          rightClickSelectsWord: true,
         });
 
         fitAddon = new FitAddon();
         term.loadAddon(fitAddon);
+
+        // Load web links addon if available
+        try {
+          if (window.WebLinksAddon) {
+            term.loadAddon(new window.WebLinksAddon());
+          }
+        } catch (_e) {
+          // Web links addon not available
+        }
+
         term.open(termDiv);
 
         setTimeout(() => {
@@ -787,18 +898,29 @@
         term.onData((data) => {
           window.electronAPI.sendTerminalInput(termId, data);
         });
+
+        // Handle terminal selection for copy
+        term.onSelectionChange(() => {
+          const selection = term.getSelection();
+          if (selection) {
+            navigator.clipboard.writeText(selection).catch(() => {});
+          }
+        });
       }
     } catch (_e) {
       // xterm not available; use fallback
     }
 
+    const terminalNumber = state.terminals.length + 1;
     const terminal = {
       id: termId,
       pid: result.pid,
-      name: `Terminal ${state.terminals.length + 1}`,
+      shellName: shellName,
+      name: `${terminalNumber}: ${shellName}`,
       term,
       fitAddon,
       element: termDiv,
+      container: 'main',
     };
 
     state.terminals.push(terminal);
@@ -809,20 +931,121 @@
       toggleBottomPanel();
     }
     setBottomPanelTab('terminal');
+    return terminal;
+  }
+
+  async function createSplitTerminal() {
+    if (state.terminals.length === 0) {
+      await createNewTerminal();
+      return;
+    }
+
+    const splitContainer = document.getElementById('terminal-split-container');
+    let splitContainerEl = document.getElementById('terminal-container-split');
+
+    if (!splitContainerEl) {
+      const divider = document.createElement('div');
+      divider.className = 'terminal-split-divider';
+      divider.id = 'terminal-split-divider';
+      splitContainer.appendChild(divider);
+
+      splitContainerEl = document.createElement('div');
+      splitContainerEl.className = 'terminal-container';
+      splitContainerEl.id = 'terminal-container-split';
+      splitContainer.appendChild(splitContainerEl);
+    }
+
+    const cwd = state.currentFolder || undefined;
+    const result = await window.electronAPI.createTerminal({ cwd });
+    if (result.error) {
+      console.error('Failed to create split terminal:', result.error);
+      return;
+    }
+
+    const termId = result.id;
+    const shellName = result.shellName || 'Terminal';
+    const termDiv = document.createElement('div');
+    termDiv.className = 'terminal-instance';
+    termDiv.id = `terminal-${termId}`;
+    splitContainerEl.appendChild(termDiv);
+
+    let term;
+    let fitAddon;
+    try {
+      const Terminal = window.Terminal || (window.exports && window.exports.Terminal);
+      const FitAddon = window.FitAddon || (window.exports && window.exports.FitAddon);
+
+      if (Terminal && FitAddon) {
+        term = new Terminal({
+          fontSize: state.settings.terminalFontSize || 13,
+          fontFamily: state.settings.fontFamily,
+          theme: getTerminalTheme(),
+          cursorBlink: true,
+          cursorStyle: 'block',
+          scrollback: 10000,
+          convertEol: true,
+          rightClickSelectsWord: true,
+        });
+
+        fitAddon = new FitAddon();
+        term.loadAddon(fitAddon);
+        term.open(termDiv);
+
+        setTimeout(() => {
+          try {
+            fitAddon.fit();
+            window.electronAPI.resizeTerminal(termId, term.cols, term.rows);
+          } catch (_e) {
+            // Ignore
+          }
+        }, 100);
+
+        term.onData((data) => {
+          window.electronAPI.sendTerminalInput(termId, data);
+        });
+
+        term.onSelectionChange(() => {
+          const selection = term.getSelection();
+          if (selection) {
+            navigator.clipboard.writeText(selection).catch(() => {});
+          }
+        });
+      }
+    } catch (_e) {
+      // xterm not available
+    }
+
+    const terminalNumber = state.terminals.length + 1;
+    const terminal = {
+      id: termId,
+      pid: result.pid,
+      shellName: shellName,
+      name: `${terminalNumber}: ${shellName}`,
+      term,
+      fitAddon,
+      element: termDiv,
+      container: 'split',
+    };
+
+    state.terminals.push(terminal);
+    renderTerminalTabs();
+    setActiveTerminal(termId);
   }
 
   function setActiveTerminal(termId) {
     state.activeTerminalId = termId;
+    const terminal = state.terminals.find((t) => t.id === termId);
 
-    document.querySelectorAll('.terminal-instance').forEach((el) => {
-      el.classList.toggle('active', el.id === `terminal-${termId}`);
+    state.terminals.forEach((t) => {
+      if (t.container === (terminal ? terminal.container : 'main')) {
+        t.element.classList.toggle('active', t.id === termId);
+      }
     });
 
     document.querySelectorAll('.terminal-tab').forEach((el) => {
       el.classList.toggle('active', parseInt(el.dataset.id) === termId);
     });
 
-    const terminal = state.terminals.find((t) => t.id === termId);
     if (terminal && terminal.fitAddon) {
       setTimeout(() => {
         try {
@@ -832,6 +1055,10 @@
           // Ignore
         }
       }, 50);
+    }
+
+    if (terminal && terminal.term) {
+      terminal.term.focus();
     }
   }
 
@@ -845,11 +1072,93 @@
       state.terminals.splice(index, 1);
     }
 
+    // Clean up split container if no split terminals remain
+    const splitTerminals = state.terminals.filter((t) => t.container === 'split');
+    if (splitTerminals.length === 0) {
+      const divider = document.getElementById('terminal-split-divider');
+      const splitEl = document.getElementById('terminal-container-split');
+      if (divider) divider.remove();
+      if (splitEl) splitEl.remove();
+    }
+
     renderTerminalTabs();
     if (state.terminals.length > 0) {
       setActiveTerminal(state.terminals[state.terminals.length - 1].id);
     } else {
       state.activeTerminalId = null;
+    }
+  }
+
+  function clearActiveTerminal() {
+    const terminal = state.terminals.find((t) => t.id === state.activeTerminalId);
+    if (terminal && terminal.term) {
+      terminal.term.clear();
+    }
+  }
+
+  function renameTerminal(termId, newName) {
+    const terminal = state.terminals.find((t) => t.id === termId);
+    if (terminal) {
+      terminal.name = newName;
+      renderTerminalTabs();
+    }
+  }
+
+  function toggleMaximizePanel() {
+    const panel = document.getElementById('bottom-panel');
+    panel.classList.toggle('maximized');
+    state.panelMaximized = panel.classList.contains('maximized');
+
+    // Refit all terminals after resize
+    setTimeout(() => {
+      state.terminals.forEach((t) => {
+        if (t.fitAddon && t.term) {
+          try {
+            t.fitAddon.fit();
+            window.electronAPI.resizeTerminal(t.id, t.term.cols, t.term.rows);
+          } catch (_e) {
+            // Ignore
+          }
+        }
+      });
+    }, 100);
+  }
+
+  async function populateShellDropdown() {
+    const menu = document.getElementById('shell-dropdown-menu');
+    menu.innerHTML = '';
+
+    try {
+      const shells = await window.electronAPI.getAvailableShells();
+
+      const header = document.createElement('div');
+      header.className = 'shell-dropdown-header';
+      header.textContent = 'Select Shell';
+      menu.appendChild(header);
+
+      shells.forEach((s) => {
+        const item = document.createElement('div');
+        item.className = 'shell-dropdown-item';
+        item.innerHTML = `
+          <span class="shell-icon">${getShellIcon(s.name)}</span>
+          <span class="shell-name">${s.name}${s.isDefault ? ' (default)' : ''}</span>
+          <span class="shell-path">${s.path}</span>
+        `;
+        item.onclick = () => {
+          menu.classList.add('hidden');
+          createNewTerminal(s);
+        };
+        menu.appendChild(item);
+      });
+    } catch (_e) {
+      const item = document.createElement('div');
+      item.className = 'shell-dropdown-item';
+      item.innerHTML = '<span class="shell-name">Default Shell</span>';
+      item.onclick = () => {
+        menu.classList.add('hidden');
+        createNewTerminal();
+      };
+      menu.appendChild(item);
     }
   }
 
@@ -861,15 +1170,49 @@
       const tab = document.createElement('div');
       tab.className = `terminal-tab${t.id === state.activeTerminalId ? ' active' : ''}`;
       tab.dataset.id = t.id;
-      tab.innerHTML = `<span>${t.name}</span><span class="terminal-tab-close" data-id="${t.id}">&times;</span>`;
+      tab.innerHTML = `
+        <span class="terminal-tab-icon">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 2l4 4-4 4V2z"/><path d="M7 12h8v1H7z"/></svg>
+        </span>
+        <span class="terminal-tab-name">${t.name}</span>
+        <span class="terminal-tab-close" data-id="${t.id}">&times;</span>
+      `;
 
       tab.onclick = () => setActiveTerminal(t.id);
+
+      tab.ondblclick = () => {
+        const newName = prompt('Rename terminal:', t.name);
+        if (newName) renameTerminal(t.id, newName);
+      };
+
       tab.querySelector('.terminal-tab-close').onclick = (e) => {
         e.stopPropagation();
         killTerminal(t.id);
       };
 
       container.appendChild(tab);
+    });
+  }
+
+  function fitAllTerminals() {
+    state.terminals.forEach((t) => {
+      if (t.fitAddon && t.term) {
+        try {
+          t.fitAddon.fit();
+          window.electronAPI.resizeTerminal(t.id, t.term.cols, t.term.rows);
+        } catch (_e) {
+          // Ignore
+        }
+      }
+    });
+  }
+
+  function updateTerminalThemes() {
+    const theme = getTerminalTheme();
+    state.terminals.forEach((t) => {
+      if (t.term) {
+        t.term.options.theme = theme;
+      }
     });
   }
 
@@ -959,9 +1302,13 @@
     { id: 'view.toggleSidebar', label: 'Toggle Sidebar', category: 'View', shortcut: 'Ctrl+B', action: toggleSidebarVisibility },
     { id: 'view.toggleTerminal', label: 'Toggle Terminal', category: 'View', shortcut: 'Ctrl+`', action: toggleBottomPanel },
     { id: 'terminal.new', label: 'New Terminal', category: 'Terminal', shortcut: 'Ctrl+Shift+`', action: createNewTerminal },
+    { id: 'terminal.split', label: 'Split Terminal', category: 'Terminal', shortcut: 'Ctrl+Shift+5', action: createSplitTerminal },
+    { id: 'terminal.clear', label: 'Clear Terminal', category: 'Terminal', action: clearActiveTerminal },
+    { id: 'terminal.kill', label: 'Kill Active Terminal', category: 'Terminal', action: () => { if (state.activeTerminalId) killTerminal(state.activeTerminalId); } },
     { id: 'view.zoomIn', label: 'Zoom In', category: 'View', shortcut: 'Ctrl+=', action: () => adjustZoom(1) },
     { id: 'view.zoomOut', label: 'Zoom Out', category: 'View', shortcut: 'Ctrl+-', action: () => adjustZoom(-1) },
     { id: 'view.zoomReset', label: 'Reset Zoom', category: 'View', shortcut: 'Ctrl+0', action: () => resetZoom() },
+    { id: 'view.maximizePanel', label: 'Toggle Maximize Panel', category: 'View', action: toggleMaximizePanel },
     { id: 'view.settings', label: 'Open Settings', category: 'View', action: () => setActivePanel('settings') },
   ];
 
@@ -1098,21 +1445,7 @@
       if (isResizingPanel) {
         isResizingPanel = false;
         panelResize.classList.remove('active');
-
-        // Refit terminal
-        if (state.activeTerminalId) {
-          const terminal = state.terminals.find((t) => t.id === state.activeTerminalId);
-          if (terminal && terminal.fitAddon) {
-            setTimeout(() => {
-              try {
-                terminal.fitAddon.fit();
-                window.electronAPI.resizeTerminal(state.activeTerminalId, terminal.term.cols, terminal.term.rows);
-              } catch (_e) {
-                // Ignore
-              }
-            }, 50);
-          }
-        }
+        setTimeout(() => fitAllTerminals(), 50);
       }
     });
   }
@@ -1168,6 +1501,7 @@
       document.body.classList.add('theme-high-contrast');
     }
     applyMonacoTheme();
+    updateTerminalThemes();
   }
 
   function applyEditorSettings() {
@@ -1273,13 +1607,35 @@
       tab.onclick = () => setBottomPanelTab(tab.dataset.panel);
     });
 
-    document.getElementById('btn-new-terminal-panel').onclick = createNewTerminal;
+    document.getElementById('btn-new-terminal-panel').onclick = () => createNewTerminal();
+    document.getElementById('btn-split-terminal').onclick = () => createSplitTerminal();
+    document.getElementById('btn-clear-terminal').onclick = () => clearActiveTerminal();
     document.getElementById('btn-kill-terminal').onclick = () => {
       if (state.activeTerminalId) killTerminal(state.activeTerminalId);
     };
+    document.getElementById('btn-maximize-panel').onclick = () => toggleMaximizePanel();
     document.getElementById('btn-close-panel').onclick = () => {
       if (state.bottomPanelVisible) toggleBottomPanel();
     };
+
+    // Shell selector dropdown
+    document.getElementById('btn-shell-selector').onclick = async (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('shell-dropdown-menu');
+      if (menu.classList.contains('hidden')) {
+        await populateShellDropdown();
+        menu.classList.remove('hidden');
+      } else {
+        menu.classList.add('hidden');
+      }
+    };
+
+    document.addEventListener('click', () => {
+      const menu = document.getElementById('shell-dropdown-menu');
+      if (menu && !menu.classList.contains('hidden')) {
+        menu.classList.add('hidden');
+      }
+    });
 
     // Context menu
     document.addEventListener('click', hideContextMenu);
@@ -1353,9 +1709,19 @@
         toggleSidebarVisibility();
       }
       // Ctrl+` - Toggle Terminal
-      if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === '`') {
         e.preventDefault();
         toggleBottomPanel();
+      }
+      // Ctrl+Shift+` - New Terminal
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === '`') {
+        e.preventDefault();
+        createNewTerminal();
+      }
+      // Ctrl+Shift+5 - Split Terminal
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === '5') {
+        e.preventDefault();
+        createSplitTerminal();
       }
       // Ctrl+Shift+E - Explorer
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'E') {
@@ -1461,17 +1827,10 @@
     window.electronAPI.onMenuZoomReset(() => resetZoom());
 
     // Resize observer for terminal
+    let resizeTimeout;
     window.addEventListener('resize', () => {
-      state.terminals.forEach((terminal) => {
-        if (terminal.fitAddon && terminal.term) {
-          try {
-            terminal.fitAddon.fit();
-            window.electronAPI.resizeTerminal(terminal.id, terminal.term.cols, terminal.term.rows);
-          } catch (_e) {
-            // Ignore
-          }
-        }
-      });
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => fitAllTerminals(), 100);
     });
   }
 

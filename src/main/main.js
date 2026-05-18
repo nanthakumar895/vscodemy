@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const chokidar = require('chokidar');
 
 let mainWindow;
@@ -505,19 +506,89 @@ ipcMain.handle('is-maximized', () => {
 let ptyProcesses = {};
 let ptyIdCounter = 0;
 
+function getAvailableShells() {
+  const shells = [];
+  if (process.platform === 'win32') {
+    shells.push({ name: 'PowerShell', path: 'powershell.exe', args: [] });
+    const pwshPath = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe';
+    if (fs.existsSync(pwshPath)) {
+      shells.push({ name: 'PowerShell 7', path: pwshPath, args: [] });
+    }
+    shells.push({ name: 'Command Prompt', path: 'cmd.exe', args: [] });
+    const gitBash = 'C:\\Program Files\\Git\\bin\\bash.exe';
+    if (fs.existsSync(gitBash)) {
+      shells.push({ name: 'Git Bash', path: gitBash, args: ['--login'] });
+    }
+    const wslPath = 'C:\\Windows\\System32\\wsl.exe';
+    if (fs.existsSync(wslPath)) {
+      shells.push({ name: 'WSL', path: wslPath, args: [] });
+    }
+  } else {
+    const defaultShell = process.env.SHELL || '/bin/bash';
+    const defaultName = path.basename(defaultShell);
+    shells.push({ name: defaultName, path: defaultShell, args: ['--login'], isDefault: true });
+
+    const unixShells = [
+      { name: 'bash', path: '/bin/bash' },
+      { name: 'zsh', path: '/bin/zsh' },
+      { name: 'fish', path: '/usr/bin/fish' },
+      { name: 'sh', path: '/bin/sh' },
+    ];
+    for (const s of unixShells) {
+      if (s.path !== defaultShell && fs.existsSync(s.path)) {
+        shells.push({ name: s.name, path: s.path, args: ['--login'] });
+      }
+    }
+  }
+  return shells;
+}
+
+function getDefaultShell() {
+  if (process.platform === 'win32') {
+    return { name: 'PowerShell', path: 'powershell.exe', args: [] };
+  }
+  const shellPath = process.env.SHELL || '/bin/bash';
+  return { name: path.basename(shellPath), path: shellPath, args: ['--login'] };
+}
+
+ipcMain.handle('terminal-get-shells', async () => {
+  return getAvailableShells();
+});
+
+ipcMain.handle('terminal-get-default-shell', async () => {
+  return getDefaultShell();
+});
+
 ipcMain.handle('terminal-create', async (_event, options = {}) => {
   try {
     const nodePty = require('node-pty');
     const id = ++ptyIdCounter;
-    const shellPath = process.platform === 'win32' ? 'powershell.exe' : (process.env.SHELL || '/bin/bash');
-    const cwd = options.cwd || process.env.HOME || '/';
 
-    const ptyProcess = nodePty.spawn(shellPath, [], {
+    let shellPath, shellArgs, shellName;
+    if (options.shellPath) {
+      shellPath = options.shellPath;
+      shellArgs = options.shellArgs || [];
+      shellName = options.shellName || path.basename(shellPath);
+    } else {
+      const defaultShell = getDefaultShell();
+      shellPath = defaultShell.path;
+      shellArgs = defaultShell.args;
+      shellName = defaultShell.name;
+    }
+
+    const cwd = options.cwd || process.env.HOME || os.homedir() || '/';
+
+    const env = { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' };
+    if (process.platform !== 'win32') {
+      env.LANG = env.LANG || 'en_US.UTF-8';
+    }
+
+    const ptyProcess = nodePty.spawn(shellPath, shellArgs, {
       name: 'xterm-256color',
       cols: options.cols || 80,
       rows: options.rows || 24,
       cwd: cwd,
-      env: { ...process.env, TERM: 'xterm-256color' },
+      env: env,
     });
 
     ptyProcesses[id] = ptyProcess;
@@ -535,7 +606,7 @@ ipcMain.handle('terminal-create', async (_event, options = {}) => {
       delete ptyProcesses[id];
     });
 
-    return { id, pid: ptyProcess.pid };
+    return { id, pid: ptyProcess.pid, shellName };
   } catch (err) {
     return { error: err.message };
   }
@@ -562,6 +633,25 @@ ipcMain.on('terminal-kill', (_event, { id }) => {
     ptyProcesses[id].kill();
     delete ptyProcesses[id];
   }
+});
+
+ipcMain.handle('terminal-get-cwd', async (_event, { id }) => {
+  if (ptyProcesses[id]) {
+    try {
+      return ptyProcesses[id].process || null;
+    } catch (_err) {
+      return null;
+    }
+  }
+  return null;
+});
+
+ipcMain.handle('get-home-dir', async () => {
+  return os.homedir();
+});
+
+ipcMain.handle('get-platform', async () => {
+  return process.platform;
 });
 
 // Search in files
