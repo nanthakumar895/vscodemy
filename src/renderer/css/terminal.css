@@ -1,0 +1,190 @@
+#bottom-panel {
+  background: var(--bg-primary);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  height: 250px;
+  max-height: 60vh;
+}
+
+.panel-tabs {
+  display: flex;
+  align-items: center;
+  height: 35px;
+  min-height: 35px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0 8px;
+}
+
+.panel-tab {
+  padding: 4px 12px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+  position: relative;
+}
+
+.panel-tab:hover {
+  color: var(--text-primary);
+}
+
+.panel-tab.active {
+  color: var(--text-primary);
+}
+
+.panel-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--accent-color);
+}
+
+.panel-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+}
+
+.panel-action-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  font-size: 16px;
+}
+
+.panel-action-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.panel-content {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.panel-view {
+  display: none;
+  height: 100%;
+  overflow: hidden;
+}
+
+.panel-view.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Terminal */
+.terminal-tabs {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  height: 26px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.terminal-tab {
+  display: flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 3px;
+  white-space: nowrap;
+  gap: 4px;
+}
+
+.terminal-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.terminal-tab.active {
+  background: var(--bg-active);
+  color: var(--text-primary);
+}
+
+.terminal-tab-close {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  opacity: 0;
+  font-size: 10px;
+}
+
+.terminal-tab:hover .terminal-tab-close {
+  opacity: 1;
+}
+
+.terminal-tab-close:hover {
+  background: var(--bg-hover);
+}
+
+.terminal-container {
+  flex: 1;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.terminal-instance {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.terminal-instance.active {
+  display: block;
+}
+
+/* Output */
+.output-content {
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  overflow-y: auto;
+  height: 100%;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Problems */
+.problems-content {
+  padding: 8px;
+  font-size: 12px;
+  overflow-y: auto;
+  height: 100%;
+}
+
+.problems-empty {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 20px;
+}
